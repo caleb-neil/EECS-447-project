@@ -33,15 +33,31 @@ export default function ItemForm() {
 
   return (
     <>
-      <p>
-        <Link to="/admin/items">← Back to items</Link>
-      </p>
-      <h1>{isNew ? "Add item" : item.title}</h1>
+      <Link className="back" to="/admin/items">
+        Back to items
+      </Link>
+      <h1>{isNew ? "Add an item" : item.title}</h1>
       {!isNew && (
-        <p className="muted">
-          #{item.media_id} · {capitalize(item.media_type)} · added {formatDate(item.date_added)} ·{" "}
-          <Availability item={item} />
-        </p>
+        <dl className="facts lede-facts">
+          <div>
+            <dt>Item no.</dt>
+            <dd>{item.media_id}</dd>
+          </div>
+          <div>
+            <dt>Type</dt>
+            <dd>{capitalize(item.media_type)}</dd>
+          </div>
+          <div>
+            <dt>Added</dt>
+            <dd>{formatDate(item.date_added)}</dd>
+          </div>
+          <div>
+            <dt>Availability</dt>
+            <dd>
+              <Availability item={item} />
+            </dd>
+          </div>
+        </dl>
       )}
       <Editor key={id ?? "new"} item={item} isNew={isNew} onSaved={existing.reload} />
       {!isNew && <ItemManagers mediaId={item.media_id} initial={item.managers ?? []} />}
@@ -133,7 +149,7 @@ function Editor({ item, isNew, onSaved }) {
         <input value={form.title} onChange={set("title")} />
       </Field>
       <div className="row">
-        <Field label="Author / editor" error={errors.author} hint="Optional · one primary credit">
+        <Field label="Author / editor" error={errors.author} hint="Optional. One primary credit.">
           <input value={form.author} onChange={set("author")} />
         </Field>
         <Field label="Publisher" error={errors.publisher} hint="Optional">
@@ -160,7 +176,7 @@ function Editor({ item, isNew, onSaved }) {
           </Field>
         ) : (
           <p>
-            ISBN: <code>{form.isbn}</code> <span className="muted">(cannot be changed)</span>
+            ISBN <code>{form.isbn}</code> <span className="muted">(can't be changed)</span>
           </p>
         ))}
 

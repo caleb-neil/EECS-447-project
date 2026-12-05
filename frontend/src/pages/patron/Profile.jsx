@@ -13,9 +13,9 @@ export default function Profile() {
 
   return (
     <>
-      <p>
-        <Link to="/account">← Back to my account</Link>
-      </p>
+      <Link className="back" to="/account">
+        Back to my account
+      </Link>
       <h1>Contact info</h1>
       <ErrorMessage error={error} />
       {loading ? <p className="muted">Loading…</p> : data && <ProfileForm patron={data.patron} />}

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ITEM_STATUSES, MEDIA_TYPES } from "../../../shared/schema.js";
 import { api } from "../api";
-import { capitalize } from "../format";
+import { capitalize, year } from "../format";
 import { useApi } from "../useApi";
 import { Availability, Choice, DataTable, ErrorMessage, Field } from "./ui";
 
@@ -35,10 +35,15 @@ export default function ItemSearch({ linkBase, staff = false }) {
   };
 
   const columns = [
-    { key: "title", label: "Title", render: (i) => <Link to={`${linkBase}/${i.media_id}`}>{i.title}</Link> },
+    {
+      key: "title",
+      label: "Title",
+      className: "title",
+      render: (i) => <Link to={`${linkBase}/${i.media_id}`}>{i.title}</Link>,
+    },
     { key: "author", label: "Author" },
     { key: "media_type", label: "Type", render: (i) => capitalize(i.media_type) },
-    { key: "publication_date", label: "Published", render: (i) => i.publication_date?.slice(0, 4) ?? "—" },
+    { key: "publication_date", label: "Year", render: (i) => year(i.publication_date) },
     { key: "availability", label: "Availability", render: (i) => <Availability item={i} /> },
   ];
 
@@ -64,7 +69,7 @@ export default function ItemSearch({ linkBase, staff = false }) {
         )}
         <label className="check">
           <input type="checkbox" checked={form.available} onChange={(e) => set("available")(e.target.checked)} />
-          Available now
+          On the shelf now
         </label>
         <button type="submit">Search</button>
       </form>
