@@ -1,0 +1,6 @@
+# Secrets (Neon connection string, session secret)
+.env
+.env.*
+
+# Dependencies
+node_modules
