@@ -33,32 +33,35 @@ export default function Login() {
   };
 
   return (
-    <form className="card" onSubmit={handleSubmit}>
-      <h1>Library login</h1>
-      <div className="segmented" role="radiogroup" aria-label="Account type">
-        {["patron", "librarian"].map((r) => (
-          <label key={r} className={role === r ? "selected" : ""}>
-            <input type="radio" name="role" value={r} checked={role === r} onChange={() => setRole(r)} />
-            {r === "patron" ? "Patron" : "Librarian"}
-          </label>
-        ))}
-      </div>
-      <Field label="Email">
-        <input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required />
-      </Field>
-      <Field label="Password">
-        <input
-          type="password"
-          autoComplete="current-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-        />
-      </Field>
-      <ErrorMessage error={error} />
-      <button type="submit" disabled={busy}>
-        {busy ? "Logging in…" : "Log in"}
-      </button>
-    </form>
+    <div className="login">
+      <h1 className="wordmark">The Library</h1>
+      <p className="login-sub">Log in to search the catalog and manage your loans.</p>
+      <form onSubmit={handleSubmit}>
+        <div className="segmented" role="radiogroup" aria-label="Account type">
+          {["patron", "librarian"].map((r) => (
+            <label key={r} className={role === r ? "selected" : ""}>
+              <input type="radio" name="role" value={r} checked={role === r} onChange={() => setRole(r)} />
+              {r === "patron" ? "Patron" : "Librarian"}
+            </label>
+          ))}
+        </div>
+        <Field label="Email">
+          <input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required />
+        </Field>
+        <Field label="Password">
+          <input
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
+        </Field>
+        <ErrorMessage error={error} />
+        <button type="submit" disabled={busy}>
+          {busy ? "Logging in…" : "Log in"}
+        </button>
+      </form>
+    </div>
   );
 }

@@ -44,10 +44,10 @@ function CheckoutForm() {
   return (
     <form className="panel form" onSubmit={handleSubmit}>
       <h2>Check out</h2>
-      <Field label="Patron ID">
+      <Field label="Patron number">
         <input type="number" min="1" value={form.patron_id} onChange={set("patron_id")} required />
       </Field>
-      <Field label="Item ID (media_id)">
+      <Field label="Item number">
         <input type="number" min="1" value={form.media_id} onChange={set("media_id")} required />
       </Field>
       <Field label="Due date" hint={`Default is ${LOAN_PERIOD_DAYS} days`}>
@@ -93,7 +93,7 @@ function CheckinForm() {
   return (
     <form className="panel form" onSubmit={handleSubmit}>
       <h2>Check in</h2>
-      <Field label="Item ID (media_id)">
+      <Field label="Item number">
         <input type="number" min="1" value={mediaId} onChange={(e) => setMediaId(e.target.value)} required />
       </Field>
       <ErrorMessage error={error} />

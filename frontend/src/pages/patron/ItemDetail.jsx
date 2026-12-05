@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../../api";
-import ItemFacts from "../../components/ItemFacts";
-import { ErrorMessage, Notice } from "../../components/ui";
+import CatalogCard from "../../components/CatalogCard";
+import { Availability, ErrorMessage, Notice } from "../../components/ui";
 import { useApi } from "../../useApi";
 
 export default function ItemDetail() {
@@ -26,7 +26,7 @@ export default function ItemDetail() {
     setReserveError(null);
     try {
       await api.post("/account/reservations", { media_id: it.media_id });
-      setNotice("Reserved. You'll see it under My account.");
+      setNotice("Reserved. We'll hold it for you when it comes back.");
       holds.reload();
     } catch (err) {
       setReserveError(err);
@@ -36,28 +36,37 @@ export default function ItemDetail() {
   };
 
   let action;
-  if (it.status === "repair") action = <p className="muted">This item is being repaired.</p>;
-  else if (!it.on_loan) action = <p>Available now: ask at the desk to check it out.</p>;
-  else if (pendingHold) action = <p>You have a pending reservation for this item.</p>;
+  if (it.status === "repair") action = <p>This item is being repaired and can't be borrowed yet.</p>;
+  else if (!it.on_loan) action = <p>Bring it to the front desk to check it out.</p>;
+  else if (pendingHold) action = <p>You're on the hold list for this item.</p>;
   else
     action = (
-      <button type="button" onClick={reserve} disabled={busy || holds.loading}>
-        {busy ? "Reserving…" : "Reserve this item"}
-      </button>
+      <>
+        <p>Reserve it and it will be held for you when it's returned.</p>
+        <div className="actions">
+          <button type="button" onClick={reserve} disabled={busy || holds.loading}>
+            {busy ? "Reserving…" : "Reserve"}
+          </button>
+        </div>
+      </>
     );
 
   return (
     <>
-      <p>
-        <Link to="/catalog">← Back to catalog</Link>
-      </p>
+      <Link className="back" to="/catalog">
+        Back to the catalog
+      </Link>
       <h1>{it.title}</h1>
-      <ItemFacts item={it} />
-      <section className="panel">
-        {action}
-        <Notice>{notice}</Notice>
-        <ErrorMessage error={reserveError ?? holds.error} />
-      </section>
+      <div className="item-layout">
+        <CatalogCard item={it} />
+        <aside className="item-side">
+          <h2>Availability</h2>
+          <Availability item={it} />
+          {action}
+          <Notice>{notice}</Notice>
+          <ErrorMessage error={reserveError ?? holds.error} />
+        </aside>
+      </div>
     </>
   );
 }

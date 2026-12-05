@@ -31,12 +31,12 @@ export default function PatronDetail() {
 
   return (
     <>
-      <p>
-        <Link to="/admin/patrons">← Back to patrons</Link>
-      </p>
+      <Link className="back" to="/admin/patrons">
+        Back to patrons
+      </Link>
       <h1>{fullName(p)}</h1>
-      <p className="muted">
-        Patron #{p.patron_id} · member since {formatDate(p.membership_date)}
+      <p className="lede">
+        Patron no. {p.patron_id}, a member since {formatDate(p.membership_date)}.
       </p>
 
       <section className="panel">
