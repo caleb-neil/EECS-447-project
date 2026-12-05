@@ -7,7 +7,6 @@
 // - No hard deletes: close/suspend accounts instead (FKs are ON DELETE RESTRICT).
 
 import { pool } from "../db.js";
-import { notImplemented } from "../errors.js";
 
 // ---------- login ----------
 
@@ -37,7 +36,14 @@ export async function findLibrarianByEmail(email) {
 
 /** Returns { patron_id, first_name, last_name, email, phone, account_status, membership_date } or null. */
 export async function getPatron(patronId) {
-  throw notImplemented("getPatron");
+  const { rows } = await pool.query(
+    `SELECT patron_id, first_name, last_name, email, phone, account_status,
+            membership_date::text AS membership_date
+       FROM patron
+      WHERE patron_id = $1`,
+    [patronId],
+  );
+  return rows[0] ?? null;
 }
 
 /**
@@ -45,7 +51,15 @@ export async function getPatron(patronId) {
  * Returns the updated patron (same shape as getPatron).
  */
 export async function updatePatronProfile(patronId, { first_name, last_name, phone }) {
-  throw notImplemented("updatePatronProfile");
+  const { rows } = await pool.query(
+    `UPDATE patron
+        SET first_name = $2, last_name = $3, phone = $4
+      WHERE patron_id = $1
+  RETURNING patron_id, first_name, last_name, email, phone, account_status,
+            membership_date::text AS membership_date`,
+    [patronId, first_name, last_name, phone],
+  );
+  return rows[0] ?? null;
 }
 
 /**
@@ -54,7 +68,19 @@ export async function updatePatronProfile(patronId, { first_name, last_name, pho
  * Returns an array shaped like getPatron, ordered by last_name, first_name.
  */
 export async function listPatrons({ q, status }) {
-  throw notImplemented("listPatrons");
+  const { rows } = await pool.query(
+    `SELECT patron_id, first_name, last_name, email, phone, account_status,
+            membership_date::text AS membership_date
+            FROM patron
+            WHERE ($1::text IS NULL
+            OR first_name ILIKE '%' || $1 || '%'
+            OR last_name ILIKE '%' || $1 || '%'
+            or email ILIKE '%' || $1 || '%')
+        AND ($2::text IS NULL OR account_status =$2)
+        ORDER BY last_name, first_name`,
+    [q, status],
+  );
+  return rows;
 }
 
 /**
@@ -63,7 +89,13 @@ export async function listPatrons({ q, status }) {
  * Returns the new patron (getPatron shape). A duplicate email raises 23505 → 409.
  */
 export async function createPatron(data) {
-  throw notImplemented("createPatron");
+  const { rows } = await pool.query(
+    `INSERT INTO patron (first_name, last_name, email, phone, password_hash, membership_date)
+      VALUES ($1, $2, $3, $4, $5, CURRENT_DATE)
+      RETURNING patron_id, first_name, last_name, email, phone, account_status, membership_date::text AS membership_date`,
+    [data.first_name, data.last_name, data.email, data.phone, data.password_hash],
+  );
+  return rows[0];
 }
 
 /**
@@ -72,14 +104,32 @@ export async function createPatron(data) {
  * Returns the updated patron or null if not found.
  */
 export async function updatePatron(patronId, data) {
-  throw notImplemented("updatePatron");
+  const { rows } = await pool.query(
+    `UPDATE patron
+      SET first_name = $2,
+          last_name = $3,
+          email = $4,
+          phone = $5,
+          account_status = COALESCE($6, account_status),
+          password_hash = COALESCE($7, password_hash)
+      WHERE patron_id = $1
+      RETURNING patron_id, first_name, last_name, email, phone, account_status,
+                membership_date::text AS membership_date`,
+    [patronId, data.first_name, data.last_name, data.email, data.phone, data.account_status ?? null, data.password_hash ?? null],
+  );
+  return rows[0] ?? null;
 }
 
 // ---------- librarians ----------
 
 /** Returns [{ admin_id, first_name, last_name, email, role, hire_date }] ordered by last_name. */
 export async function listLibrarians() {
-  throw notImplemented("listLibrarians");
+  const { rows } = await pool.query(
+    `SELECT admin_id, first_name, last_name, email, role, hire_date::text AS hire_date
+    FROM librarian
+    ORDER BY last_name, first_name`,
+  );
+  return rows;
 }
 
 /**
@@ -87,7 +137,13 @@ export async function listLibrarians() {
  * Returns the new librarian (listLibrarians row shape).
  */
 export async function createLibrarian(data) {
-  throw notImplemented("createLibrarian");
+  const { rows } = await pool.query(
+    `INSERT INTO librarian (first_name, last_name, email, role, hire_date, password_hash)
+      VALUES ($1, $2, $3, $4, $5, $6)
+      RETURNING admin_id, first_name, last_name, email, role, hire_date::text AS hire_date`,
+    [data.first_name, data.last_name, data.email, data.role, data.hire_date, data.password_hash],
+  );
+  return rows[0];
 }
 
 /**
@@ -95,5 +151,13 @@ export async function createLibrarian(data) {
  * Returns the updated librarian or null if not found.
  */
 export async function updateLibrarian(adminId, data) {
-  throw notImplemented("updateLibrarian");
+  const { rows } = await pool.query(
+    `UPDATE librarian
+      SET first_name = $2, last_name = $3, email = $4, role = $5, hire_date = $6,
+          password_hash = COALESCE($7, password_hash)
+          WHERE admin_id = $1
+          RETURNING admin_id, first_name, last_name, email, role, hire_date::text AS hire_date`,
+    [adminId, data.first_name, data.last_name, data.email, data.role, data.hire_date, data.password_hash ?? null],
+  );
+  return rows[0] ?? null;
 }
