@@ -1,4 +1,5 @@
 -- fetchManagers (helper: librarians who manage an item)
+-- Reasoning: Joins through manages to list an item's librarians.
 -- $1 = media_id
 SELECT l.admin_id, l.first_name, l.last_name
   FROM manages m
@@ -7,6 +8,7 @@ SELECT l.admin_id, l.first_name, l.last_name
  ORDER BY l.last_name, l.first_name;
 
 -- searchItems (catalog search; every filter is optional)
+-- Reasoning: LEFT JOINs pull subtype and loan info; NULL params make filters optional.
 -- $1 = title (or NULL), $2 = author (or NULL), $3 = isbn (or NULL),
 -- $4 = media_type (or NULL), $5 = available only (true/false),
 -- $6 = array of statuses (or NULL for any)
@@ -32,6 +34,7 @@ SELECT m.media_id, m.title, m.author, m.publisher,
  LIMIT 200;
 
 -- getItem (one item; the backend also runs fetchManagers for it)
+-- Reasoning: Same shape as searchItems but for a single item.
 -- $1 = media_id
 SELECT m.media_id, m.title, m.author, m.publisher,
        m.publication_date::text AS publication_date,
@@ -48,6 +51,7 @@ SELECT m.media_id, m.title, m.author, m.publisher,
  WHERE m.media_id = $1;
 
 -- createItem (transaction)
+-- Reasoning: Transaction so the supertype and subtype rows are created together or not at all.
 -- $1 = title, $2 = author, $3 = publisher, $4 = publication_date,
 -- $5 = media_type, $6 = status
 BEGIN;
@@ -73,6 +77,7 @@ INSERT INTO movie (media_id) VALUES ($1);
 COMMIT;
 
 -- updateItem (transaction)
+-- Reasoning: Row lock prevents concurrent edits while the type is checked and fields updated.
 -- $1 = media_id
 BEGIN;
 
@@ -95,6 +100,7 @@ UPDATE magazine
 COMMIT;
 
 -- deleteItem (transaction; remove child rows first, then the item)
+-- Reasoning: Deletes child rows first to satisfy foreign keys, all in one transaction.
 -- $1 = media_id
 BEGIN;
 
@@ -107,6 +113,7 @@ DELETE FROM media_item WHERE media_id = $1;
 COMMIT;
 
 -- setItemManagers (transaction; replace an item's list of managers)
+-- Reasoning: Delete-then-insert replaces the manager list atomically; DISTINCT avoids duplicate keys.
 BEGIN;
 
 -- $1 = media_id

@@ -1,4 +1,5 @@
 -- lockEligible (helper used inside createReservation and checkoutItem)
+-- Reasoning: FOR UPDATE locks stop status changes while a loan or hold is being made.
 -- Locks the patron and the item. The backend then checks that the patron is
 -- 'active' and the item is 'circulating'.
 -- $1 = patron_id
@@ -8,6 +9,7 @@ SELECT account_status FROM patron WHERE patron_id = $1 FOR UPDATE;
 SELECT status FROM media_item WHERE media_id = $1 FOR UPDATE;
 
 -- listPatronCheckouts
+-- Reasoning: Shows a patron's loans, optionally only the open ones, newest first.
 -- $1 = patron_id, $2 = active only (true/false)
 SELECT c.checkout_id, c.media_id, m.title, m.media_type,
        c.patron_id, p.first_name || ' ' || p.last_name AS patron_name,
@@ -21,6 +23,7 @@ SELECT c.checkout_id, c.media_id, m.title, m.media_type,
  ORDER BY c.checkout_date DESC, c.checkout_id DESC;
 
 -- listPatronReservations
+-- Reasoning: Shows all of a patron's holds, newest first.
 -- $1 = patron_id
 SELECT r.reservation_id, r.media_id, m.title, m.media_type,
        r.patron_id, p.first_name || ' ' || p.last_name AS patron_name,
@@ -32,6 +35,7 @@ SELECT r.reservation_id, r.media_id, m.title, m.media_type,
  ORDER BY r.reservation_date DESC, r.reservation_id DESC;
 
 -- createReservation (transaction; runs lockEligible first)
+-- Reasoning: Blocks duplicate pending holds, then inserts and returns the joined row.
 -- $1 = patron_id, $2 = media_id
 BEGIN;
 
@@ -54,6 +58,7 @@ SELECT r.reservation_id, r.media_id, m.title, m.media_type,
 COMMIT;
 
 -- cancelReservation
+-- Reasoning: Only pending holds owned by the patron can be cancelled.
 -- $1 = patron_id, $2 = reservation_id
 WITH cancelled AS (
   UPDATE reservation SET status = 'cancelled'
@@ -68,6 +73,7 @@ SELECT r.reservation_id, r.media_id, m.title, m.media_type,
   JOIN patron p ON p.patron_id = r.patron_id;
 
 -- checkoutItem (transaction; runs lockEligible first)
+-- Reasoning: Ensures the item is free, records the loan, and fulfils the patron's hold.
 BEGIN;
 
 -- The backend refuses if this returns a row (item already on loan).
@@ -98,6 +104,7 @@ RETURNING reservation_id;
 COMMIT;
 
 -- checkinItem (transaction)
+-- Reasoning: Closes the open loan and returns the next pending hold in FIFO order.
 -- $1 = media_id
 BEGIN;
 
