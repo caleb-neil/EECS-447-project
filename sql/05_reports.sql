@@ -1,4 +1,5 @@
 -- availableCopiesOfTitle (circulating copies not currently on loan)
+-- Reasoning: NOT EXISTS excludes copies with an open loan.
 -- $1 = title search text
 SELECT m.media_id, m.title, m.author, m.media_type, b.isbn
   FROM media_item m
@@ -11,6 +12,7 @@ SELECT m.media_id, m.title, m.author, m.media_type, b.isbn
  ORDER BY m.title, m.media_id;
 
 -- overdueItems
+-- Reasoning: Open loans past due, with days overdue rounded up.
 SELECT c.checkout_id, c.media_id, m.title, c.patron_id,
        p.first_name || ' ' || p.last_name AS patron_name, p.email,
        c.checkout_date AT TIME ZONE 'UTC' AS checkout_date,
@@ -23,6 +25,7 @@ SELECT c.checkout_id, c.media_id, m.title, c.patron_id,
  ORDER BY c.due_date, c.checkout_id;
 
 -- circulationReport (checkouts per item in a date range, both ends included)
+-- Reasoning: Half-open range ending at to_date + 1 day includes the whole last day.
 -- $1 = from date, $2 = to date
 SELECT m.media_id, m.title, m.media_type, COUNT(*) AS checkout_count
   FROM checkout c
@@ -33,6 +36,7 @@ SELECT m.media_id, m.title, m.media_type, COUNT(*) AS checkout_count
  ORDER BY checkout_count DESC, m.title, m.media_id;
 
 -- activeReservations
+-- Reasoning: All pending holds in queue order.
 SELECT r.reservation_id, r.media_id, m.title, r.patron_id,
        p.first_name || ' ' || p.last_name AS patron_name,
        r.reservation_date AT TIME ZONE 'UTC' AS reservation_date
@@ -43,6 +47,7 @@ SELECT r.reservation_id, r.media_id, m.title, r.patron_id,
  ORDER BY r.reservation_date, r.reservation_id;
 
 -- magazinesByPublication
+-- Reasoning: Inner join to magazine keeps only magazines, ordered by issue.
 -- $1 = magazine title search text
 SELECT m.media_id, m.title, m.publisher, m.publication_date::text AS publication_date,
        g.volume, g.issue_number, g.frequency
@@ -52,12 +57,14 @@ SELECT m.media_id, m.title, m.publisher, m.publication_date::text AS publication
  ORDER BY m.publication_date, g.volume, g.issue_number, m.media_id;
 
 -- itemCountsByType
+-- Reasoning: GROUP BY gives a simple inventory count per media type.
 SELECT media_type, COUNT(*) AS item_count
   FROM media_item
  GROUP BY media_type
  ORDER BY media_type;
 
 -- inactivePatrons (no checkout or reservation in the last N months, or never)
+-- Reasoning: Unions loans and holds to find each patron's last activity; LEFT JOIN keeps never-active patrons.
 -- $1 = months
 WITH activity AS (
   SELECT patron_id, checkout_date AS activity_date FROM checkout
